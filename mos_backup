@@ -63,15 +63,12 @@ case "$1" in
       exit 0
     fi
 
-    # Find running containers which have dirs in appdata path
+    # List all running containers (also those without appdata mounts, e.g. to stop dependent containers)
     MATCHED=()
     for CID in $RUNNING_IDS ; do
       CNAME=$(docker inspect --format '{{.Name}}' "$CID" 2>/dev/null | sed 's|^/||')
       [ -z "$CNAME" ] && continue
-      MOUNTS=$(docker inspect --format '{{range .Mounts}}{{if eq .Type "bind"}}{{.Source}}{{"\n"}}{{end}}{{end}}' "$CID" 2>/dev/null)
-      if echo "$MOUNTS" | grep -q "^${SOURCE}/" ; then
-        MATCHED+=("$CNAME")
-      fi
+      MATCHED+=("$CNAME")
     done
 
     # Sort and build JSON array
@@ -98,7 +95,7 @@ case "$1" in
     source "/boot/optional/plugins/backup/$VERSION/functions"
     run_appdata_backup
   ;;
-  --run_libvirt)
+  --run_libvirt|--run-libvirt)
     VERSION=$(jq -r '.tag' /boot/optional/plugins/backup/template.json)
     source "/boot/optional/plugins/backup/$VERSION/functions"
     run_libvirt_backup
